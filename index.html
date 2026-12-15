@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Работа">
+<meta name="theme-color" content="#0f8b9c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>График работы</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f2f7f8;
+    color: #3a4a50;
+    min-height: 100vh;
+    padding: 14px;
+    -webkit-tap-highlight-color: transparent;
+    display: flex;
+    flex-direction: column;
+  }
+  .app { max-width: 720px; margin: 0 auto; width: 100%; flex: 1; }
+  h1 {
+    text-align: center;
+    font-size: 1.35rem;
+    color: #0f8b9c;
+    margin-bottom: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+
+  .card {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 12px rgba(15, 139, 156, 0.08);
+    border: 1px solid #e4eff1;
+  }
+  .card h2 {
+    font-size: 1rem;
+    color: #0f8b9c;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  .cal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .cal-header button {
+    background: #e0f2f4;
+    border: none;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    color: #0f8b9c;
+    cursor: pointer;
+  }
+  .cal-header button:hover { background: #c9e8ec; }
+  .cal-title { font-weight: 600; font-size: 1rem; color: #3a4a50; }
+
+  .weekdays, .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+  .weekdays div {
+    font-size: 0.72rem;
+    color: #8aa1a8;
+    padding: 4px 0;
+    font-weight: 600;
+  }
+  .day {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    font-weight: 500;
+    transition: background 0.15s;
+  }
+  .day:hover { background: #f0f7f8; }
+  .day.other-month { color: #c2d2d6; }
+  .day.today { font-weight: 700; outline: 2px solid #0f8b9c; outline-offset: -2px; }
+
+  .day.work { background: #0f8b9c; color: #fff; font-weight: 700; }
+  .day.off { background: #dbe9ec; color: #5f767d; font-weight: 600; }
+  .day.vacation { background: #cdeef5; color: #0e6c7a; font-weight: 600; }
+  .day.sick { background: #e3e7e9; color: #5a6b70; font-weight: 600; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 0.72rem;
+    color: #7a8c92;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+
+  .day-menu {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e7f1f3;
+  }
+  .day-menu button {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .day-menu .btn-primary { background: #0f8b9c; color: #fff; }
+  .day-menu .btn-ghost { background: #e0f2f4; color: #0f8b9c; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat {
+    background: #f4f9fa;
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+    border: 1px solid #e7f1f3;
+  }
+  .stat .val { font-size: 1.25rem; font-weight: 700; color: #0f8b9c; }
+  .stat .lbl { font-size: 0.7rem; color: #7a8c92; margin-top: 2px; }
+
+  .stats-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .field { flex: 1; min-width: 140px; }
+  .field label { display: block; font-size: 0.75rem; color: #7a8c92; margin-bottom: 4px; font-weight: 600; }
+  input, select {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1.5px solid #d5e6e9; background: #f8fcfc;
+    font-size: 0.92rem; color: #3a4a50; font-family: inherit;
+    -webkit-appearance: none; appearance: none;
+  }
+  input:focus, select:focus { outline: none; border-color: #0f8b9c; background: #fff; }
+
+  .btn {
+    padding: 10px 16px; border-radius: 12px; border: none;
+    font-size: 0.9rem; font-weight: 600; cursor: pointer;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #0f8b9c; color: #fff; }
+  .btn-primary:hover { background: #0c7381; }
+  .btn-ghost { background: #e0f2f4; color: #0f8b9c; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .info-box {
+    background: #f5fafb; border-left: 3px solid #0f8b9c;
+    padding: 10px 12px; border-radius: 8px;
+    font-size: 0.8rem; color: #5d7077; margin-top: 10px; line-height: 1.5;
+  }
+  .info-box b { color: #0f8b9c; }
+
+  .footer { text-align: center; padding: 14px 0 6px; font-size: 0.82rem; color: #8aa1a8; }
+  .footer b { color: #0f8b9c; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>График работы</h1>
+
+  <div class="card">
+    <div class="cal-header">
+      <button id="prev">‹</button>
+      <div class="cal-title" id="monthTitle"></div>
+      <button id="next">›</button>
+    </div>
+    <div class="weekdays">
+      <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div>
+      <div>Пт</div><div>Сб</div><div>Вс</div>
+    </div>
+    <div class="days" id="days"></div>
+    <div class="legend">
+      <span><i style="background:#0f8b9c"></i>Смена</span>
+      <span><i style="background:#dbe9ec"></i>Выходной</span>
+      <span><i style="background:#cdeef5"></i>Отпуск</span>
+      <span><i style="background:#e3e7e9"></i>Больничный</span>
+    </div>
+    <div class="day-menu" id="dayMenu" style="display:none">
+      <button class="btn-primary" id="setWork">Смена</button>
+      <button class="btn-ghost" id="setOff">Выходной</button>
+      <button class="btn-ghost" id="setVacation">Отпуск</button>
+      <button class="btn-ghost" id="setSick">Больничный</button>
+      <button class="btn-ghost" id="clearDay">Убрать</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Этот месяц</h2>
+    <div class="stats">
+      <div class="stat"><div class="val" id="monthWork">0</div><div class="lbl">Смен</div></div>
+      <div class="stat"><div class="val" id="monthOff">0</div><div class="lbl">Вых.</div></div>
+      <div class="stat"><div class="val" id="monthVacation">0</div><div class="lbl">Отпуск</div></div>
+      <div class="stat"><div class="val" id="monthSick">0</div><div class="lbl">Больн.</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Стаж работы</h2>
+    <div class="stats-2">
+      <div class="stat"><div class="val" id="expYears">—</div><div class="lbl">Лет</div></div>
+      <div class="stat"><div class="val" id="expMonths">—</div><div class="lbl">Месяцев</div></div>
+      <div class="stat"><div class="val" id="expDays">—</div><div class="lbl">Дней</div></div>
+      <div class="stat"><div class="val" id="expTotalDays">—</div><div class="lbl">Всего дней</div></div>
+      <div class="stat"><div class="val" id="nextAnniv">—</div><div class="lbl">До годовщины, дн.</div></div>
+      <div class="stat"><div class="val" id="nextWork">—</div><div class="lbl">Следующая смена</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Настройки графика</h2>
+    <div class="row">
+      <div class="field">
+        <label>Дата трудоустройства</label>
+        <input type="date" id="startDate">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Рабочих дней подряд</label>
+        <input type="number" id="workDays" min="1" max="30" value="2">
+      </div>
+      <div class="field">
+        <label>Выходных дней подряд</label>
+        <input type="number" id="offDays" min="1" max="30" value="2">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Начало цикла (первый рабочий день)</label>
+        <input type="date" id="cycleStart">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="saveSettings">Сохранить</button>
+      <button class="btn btn-ghost" id="resetSettings">Сбросить</button>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  Создатель: <b>Лебедева</b>
+</footer>
+
+<script>
+const KEY = 'workSchedule_v3';
+let state = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {
+    startDate: null,
+    workDays: 2,
+    offDays: 2,
+    cycleStart: null,
+    overrides: {}
+  };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+const pad = n => String(n).padStart(2,'0');
+const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const today = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+const diffDays = (a,b) => Math.round((b-a)/86400000);
+
+let currentMonth = new Date();
+currentMonth.setDate(1);
+let selectedDate = null;
+
+function loadSettingsToInputs() {
+  document.getElementById('startDate').value = state.startDate || '';
+  document.getElementById('cycleStart').value = state.cycleStart || '';
+  document.getElementById('workDays').value = state.workDays;
+  document.getElementById('offDays').value = state.offDays;
+}
+
+document.getElementById('saveSettings').onclick = () => {
+  const sd = document.getElementById('startDate').value;
+  const cs = document.getElementById('cycleStart').value;
+  const wd = parseInt(document.getElementById('workDays').value) || 1;
+  const od = parseInt(document.getElementById('offDays').value) || 1;
+  state.startDate = sd || null;
+  state.cycleStart = cs || sd || null;
+  state.workDays = wd;
+  state.offDays = od;
+  save();
+  renderAll();
+};
+
+document.getElementById('resetSettings').onclick = () => {
+  if (!confirm('Сбросить все настройки и отметки?')) return;
+  state = { startDate: null, workDays: 2, offDays: 2, cycleStart: null, overrides: {} };
+  save();
+  loadSettingsToInputs();
+  renderAll();
+};
+
+function getDayType(date) {
+  const key = dateKey(date);
+  if (state.overrides[key]) return state.overrides[key];
+  if (!state.cycleStart) return null;
+  const start = parseKey(state.cycleStart);
+  const diff = diffDays(start, date);
+  const cycle = state.workDays + state.offDays;
+  const pos = ((diff % cycle) + cycle) % cycle;
+  return pos < state.workDays ? 'work' : 'off';
+}
+
+function calcExperience() {
+  if (!state.startDate) return null;
+  const start = parseKey(state.startDate);
+  const now = today();
+  if (now < start) return { years: 0, months: 0, days: 0, total: 0, nextAnniv: null };
+
+  let years = now.getFullYear() - start.getFullYear();
+  let months = now.getMonth() - start.getMonth();
+  let days = now.getDate() - start.getDate();
+  if (days < 0) {
+    months--;
+    const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+    days += prevMonth.getDate();
+  }
+  if (months < 0) { years--; months += 12; }
+
+  const totalDays = diffDays(start, now);
+
+  let anniv = new Date(now.getFullYear(), start.getMonth(), start.getDate());
+  if (anniv < now) anniv.setFullYear(anniv.getFullYear() + 1);
+  const nextAnniv = diffDays(now, anniv);
+
+  return { years, months, days, total: totalDays, nextAnniv };
+}
+
+function findNextWorkDay() {
+  if (!state.cycleStart) return null;
+  const now = today();
+  for (let i = 0; i <= 60; i++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() + i);
+    if (getDayType(d) === 'work') return { date: d, days: i };
+  }
+  return null;
+}
+
+function renderCalendar() {
+  const year = currentMonth.getFullYear();
+  const month = currentMonth.getMonth();
+  const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь',
+                      'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  document.getElementById('monthTitle').textContent = `${monthNames[month]} ${year}`;
+
+  const first = new Date(year, month, 1);
+  const startDay = (first.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const prevDays = new Date(year, month, 0).getDate();
+  const todayK = dateKey(today());
+
+  const container = document.getElementById('days');
+  container.innerHTML = '';
+
+  for (let i = startDay - 1; i >= 0; i--) {
+    container.appendChild(makeDay(new Date(year, month-1, prevDays - i), true, todayK));
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    container.appendChild(makeDay(new Date(year, month, d), false, todayK));
+  }
+  const total = startDay + daysInMonth;
+  const rest = (7 - (total % 7)) % 7;
+  for (let d = 1; d <= rest; d++) {
+    container.appendChild(makeDay(new Date(year, month+1, d), true, todayK));
+  }
+  renderMonthStats();
+}
+
+function makeDay(date, otherMonth, todayK) {
+  const key = dateKey(date);
+  const el = document.createElement('div');
+  el.className = 'day';
+  if (otherMonth) el.classList.add('other-month');
+  if (key === todayK) el.classList.add('today');
+
+  const type = getDayType(date);
+  if (type) el.classList.add(type);
+
+  if (selectedDate && dateKey(selectedDate) === key) {
+    el.style.outline = '2px solid #0f8b9c';
+    el.style.outlineOffset = '1px';
+  }
+
+  el.textContent = date.getDate();
+  el.onclick = () => {
+    selectedDate = date;
+    renderCalendar();
+    document.getElementById('dayMenu').style.display = 'flex';
+  };
+  return el;
+}
+
+document.getElementById('setWork').onclick = () => setOverride('work');
+document.getElementById('setOff').onclick = () => setOverride('off');
+document.getElementById('setVacation').onclick = () => setOverride('vacation');
+document.getElementById('setSick').onclick = () => setOverride('sick');
+document.getElementById('clearDay').onclick = () => setOverride(null);
+
+function setOverride(type) {
+  if (!selectedDate) return;
+  const key = dateKey(selectedDate);
+  if (type === null) delete state.overrides[key];
+  else state.overrides[key] = type;
+  save();
+  renderAll();
+}
+
+document.getElementById('prev').onclick = () => { currentMonth.setMonth(currentMonth.getMonth()-1); renderCalendar(); };
+document.getElementById('next').onclick = () => { currentMonth.setMonth(currentMonth.getMonth()+1); renderCalendar(); };
+
+function renderMonthStats() {
+  const year = currentMonth.getFullYear();
+  const month = currentMonth.getMonth();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  let work = 0, off = 0, vac = 0, sick = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const t = getDayType(new Date(year, month, d));
+    if (t === 'work') work++;
+    else if (t === 'off') off++;
+    else if (t === 'vacation') vac++;
+    else if (t === 'sick') sick++;
+  }
+  document.getElementById('monthWork').textContent = work;
+  document.getElementById('monthOff').textContent = off;
+  document.getElementById('monthVacation').textContent = vac;
+  document.getElementById('monthSick').textContent = sick;
+}
+
+function renderExperience() {
+  const exp = calcExperience();
+  if (!exp) {
+    document.getElementById('expYears').textContent = '—';
+    document.getElementById('expMonths').textContent = '—';
+    document.getElementById('expDays').textContent = '—';
+    document.getElementById('expTotalDays').textContent = '—';
+    document.getElementById('nextAnniv').textContent = '—';
+  } else {
+    document.getElementById('expYears').textContent = exp.years;
+    document.getElementById('expMonths').textContent = exp.months;
+    document.getElementById('expDays').textContent = exp.days;
+    document.getElementById('expTotalDays').textContent = exp.total;
+    document.getElementById('nextAnniv').textContent = exp.nextAnniv !== null ? exp.nextAnniv : '—';
+  }
+
+  const nw = findNextWorkDay();
+  document.getElementById('nextWork').textContent = nw ? (nw.days === 0 ? 'Сегодня' : `+${nw.days} дн.`) : '—';
+}
+
+function renderAll() {
+  renderCalendar();
+  renderExperience();
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+loadSettingsToInputs();
+renderAll();
+</script>
+</body>
+</html>
